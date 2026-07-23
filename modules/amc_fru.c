@@ -77,7 +77,7 @@ size_t amc_fru_info_build( uint8_t **buffer )
     /* Zone3 Connector Compatibility */
     z3_compat_off = offset;
     printf("\t\t-Zone3 Compatibility code: 0x%X\n", AMC_COMPATIBILITY_CODE);
-    z3_compat_sz += zone3_compatibility_record_build( &z3_ptr, AMC_COMPATIBILITY_CODE );
+    z3_compat_sz += zone3_compatibility_record_build( &z3_ptr, AMC_COMPATIBILITY_MANUFACTURER_ID, AMC_COMPATIBILITY_CODE );
     offset += z3_compat_sz;
 
     /* Common Header */

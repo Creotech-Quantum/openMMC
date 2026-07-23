@@ -76,8 +76,8 @@ uint8_t rtm_get_hotswap_handle_status( uint8_t *state )
         return false;
     }
 
-    falling = (falling << 1) | !pin_read | 0x80;
-    rising = (rising << 1) | pin_read | 0x80;
+    falling = (falling << 1) | !pin_read | 0xFE;    // edge is checked once because hotswap 
+    rising = (rising << 1) | pin_read | 0xFE;       // is read once a second - change to 0x80 later
 
     if ( (falling == 0xFF) || (rising == 0xFF) ) {
         *state = pin_read;
@@ -102,6 +102,11 @@ void rtm_hardware_init( void )
     pca9554_write_port(CHIP_ID_RTM_PCA9554_PWR, (0 << RTM_GPIO_NEG_7V_EN) |
                        (1 << RTM_GPIO_7V_EN) | (0 << RTM_GPIO_VS1_EN) |
                        (0 << RTM_GPIO_VS2_EN) | (0 << RTM_GPIO_5V_EN));
+}
+
+void rtm_hardware_close( void )
+{
+    
 }
 
 bool rtm_compatibility_check( void )
@@ -208,4 +213,19 @@ uint8_t rtm_read_led( uint8_t id )
     pca9554_read_pin( CHIP_ID_RTM_PCA9554_LEDS, pca_pin, &stat );
 
     return stat;
+}
+
+bool rtm_quiesce( void )
+{
+    
+}
+
+void rtm_enable_sensors( void )
+{
+
+}
+
+void rtm_disable_sensors( void )
+{
+    
 }

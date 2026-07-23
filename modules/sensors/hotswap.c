@@ -129,6 +129,12 @@ void vTaskHotSwap( void *Parameters )
 
     /* Initialise the xLastWakeTime variable with the current time. */
     xLastWakeTime = xTaskGetTickCount();
+    
+#ifdef MODULE_RTM
+    TickType_t xLastRTMWakeTime;
+    const TickType_t RTMHotswapPeriod = 1000;   // ms
+    xLastRTMWakeTime = xTaskGetTickCount();
+#endif
 
     for ( ;; ) {
         vTaskDelayUntil( &xLastWakeTime, xFrequency );
@@ -145,8 +151,15 @@ void vTaskHotSwap( void *Parameters )
         if ( new_state_amc ^ old_state_amc ) {
             if ( new_state_amc == 0 ) {
                 printf("AMC Hotswap handle pressed!\n");
+
+#ifdef MODULE_RTM
+                rtm_initialized_reset_evt = true;
+#endif
             } else {
                 printf("AMC Hotswap handle released!\n");
+#ifdef MODULE_RTM
+                payload_send_message(FRU_RTM, PAYLOAD_MESSAGE_QUIESCE);
+#endif
             }
             if ( hotswap_send_event( hotswap_amc_sensor, new_state_amc ) == ipmb_error_success ) {
                 hotswap_set_mask_bit( HOTSWAP_AMC, 1 << new_state_amc );
@@ -165,19 +178,24 @@ void vTaskHotSwap( void *Parameters )
             continue;
         }
 
-        if (!rtm_get_hotswap_handle_status( &new_state_rtm )) {
-            continue;
+        if(xLastWakeTime >= xLastRTMWakeTime + RTMHotswapPeriod)
+        {
+            xLastRTMWakeTime = xTaskGetTickCount();
+
+            if (!rtm_get_hotswap_handle_status( &new_state_rtm )) {
+                continue;
+            }
         }
 
         if ( new_state_rtm ^ old_state_rtm ) {
             if ( new_state_rtm == 0 ) {
-                printf("RTM Hotswap handle pressed!\n");
+                printf("[RTM] Hotswap handle pressed!\n");
 
                 if (standalone_mode) {
                     payload_send_message(FRU_RTM, PAYLOAD_MESSAGE_RTM_ENABLE);
                 }
             } else {
-                printf("RTM Hotswap handle released!\n");
+                printf("[RTM] Hotswap handle released!\n");
 
                 if (standalone_mode) {
                      payload_send_message(FRU_RTM, PAYLOAD_MESSAGE_QUIESCE);

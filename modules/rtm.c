@@ -40,6 +40,8 @@
 #include "board_led.h"
 
 volatile bool rtm_present;
+volatile bool rtm_i2c_disabled;
+volatile bool rtm_initialized_reset_evt;
 extern EventGroupHandle_t rtm_payload_evt;
 
 void RTM_Manage( void * Parameters )
@@ -54,15 +56,25 @@ void RTM_Manage( void * Parameters )
     /* Defaults to not present */
     rtm_present = false;
 
+    rtm_i2c_disabled = false;
+    rtm_initialized_reset_evt = false;
+
+    bool start_init_procedure = false;
+
     /* Start with RTM payload disabled */
     rtm_disable_payload_power();
+
+    TickType_t startTick;
+    const TickType_t timeout = pdMS_TO_TICKS(5000); // 5 seconds
 
     for ( ;; ) {
         vTaskDelay(pdMS_TO_TICKS(500));
 
         rtm_check_presence( &ps_new_state );
 
-        if ( ps_new_state ^ ps_old_state ) {
+        if ( (ps_new_state ^ ps_old_state) || start_init_procedure ) {
+            start_init_procedure = false;
+
             if ( ps_new_state == HOTSWAP_STATE_URTM_PRSENT ) {
 
                 printf("[RTM] Rear Board detected!\n");
@@ -73,7 +85,10 @@ void RTM_Manage( void * Parameters )
                 rtm_hardware_init();
 
                 /* Create/Read the RTM FRU info before sending the hotswap event */
-                fru_init(FRU_RTM);
+                if(!rtm_compatible)
+                    fru_init(FRU_RTM);
+                else
+                    printf("[RTM] Skipped FRU init, board already checked.\n");
 
                 /* RTM Present event */
                 hotswap_set_mask_bit( HOTSWAP_RTM, HOTSWAP_URTM_PRESENT_MASK );
@@ -81,7 +96,9 @@ void RTM_Manage( void * Parameters )
                 hotswap_send_event( hotswap_rtm_sensor, HOTSWAP_STATE_URTM_PRSENT );
 
                 /* Check the Zone3 compatibility records */
-                rtm_compatible = rtm_compatibility_check();
+                if(!rtm_compatible)
+                    rtm_compatible = rtm_compatibility_check();
+
                 if ( rtm_compatible ) {
                     printf("[RTM] Rear Board is compatible! Initializing...\n");
                     /* Send RTM Compatible message */
@@ -89,16 +106,38 @@ void RTM_Manage( void * Parameters )
                     hotswap_set_mask_bit( HOTSWAP_RTM, HOTSWAP_URTM_COMPATIBLE_MASK );
 
                     /* Perform hotswap first read */
-                    while (!rtm_get_hotswap_handle_status( &rtm_hs_state ));
+                    printf("[RTM] Waiting for hotswap...\n");
+                    startTick = xTaskGetTickCount();
+                    while (!rtm_get_hotswap_handle_status( &rtm_hs_state ))
+                    {
+                        if ((xTaskGetTickCount() - startTick) > timeout)
+                        {
+                            printf("[RTM] Hotswap timed out after %d ms!\n", (int)timeout);
+                            break;
+                        }
+                        else
+                            vTaskDelay(50);
+                    }
 
                     /* Override RTM state so that if the handle is closed when the MMC is starting,
                      * the LED and payload power remains in the correct state */
                     if ( rtm_hs_state == 0 ) {
                     	LEDUpdate( FRU_RTM, LED_BLUE, LEDMODE_OVERRIDE, LEDINIT_OFF, 0, 0 );
                         payload_send_message(FRU_RTM, PAYLOAD_MESSAGE_RTM_ENABLE);
+#if defined(TARGET_BOARD_AFCZ)
+                        rtm_i2c_disabled = true;
+#endif
+
+                        rtm_disable_sensors();
+
                     } else {
                     	LEDUpdate( FRU_RTM, LED_BLUE, LEDMODE_OVERRIDE, LEDINIT_ON, 0, 0 );
                         payload_send_message(FRU_RTM, PAYLOAD_MESSAGE_QUIESCE);
+#if defined(TARGET_BOARD_AFCZ)
+                        rtm_i2c_disabled = false;
+#endif
+
+                        rtm_enable_sensors();
                     }
                 } else {
                     printf("[RTM] Rear Board is not compatible.\n");
@@ -117,12 +156,28 @@ void RTM_Manage( void * Parameters )
 
                 rtm_present = false;
 
+                rtm_compatible = false;
+
+                rtm_hardware_close();
+
                 hotswap_set_mask_bit( HOTSWAP_RTM, HOTSWAP_URTM_ABSENT_MASK );
                 hotswap_clear_mask_bit( HOTSWAP_RTM, HOTSWAP_URTM_PRESENT_MASK );
                 hotswap_send_event( hotswap_rtm_sensor, HOTSWAP_STATE_URTM_ABSENT );
             }
             ps_old_state = ps_new_state;
         }
+
+#if defined(TARGET_BOARD_AFCZ)
+        if (rtm_initialized_reset_evt)
+        {
+            rtm_i2c_disabled = false;
+            
+            rtm_check_presence( &ps_new_state );
+            rtm_get_hotswap_handle_status( &rtm_hs_state );
+
+            rtm_initialized_reset_evt = false;
+        }
+#endif
 
         /* Check enable/disable events */
         current_evt = xEventGroupGetBits( rtm_payload_evt );
@@ -133,9 +188,11 @@ void RTM_Manage( void * Parameters )
                 printf("[RTM] Quiesced RTM successfuly!\n");
                 hotswap_set_mask_bit( HOTSWAP_RTM, HOTSWAP_QUIESCED_MASK );
                 hotswap_send_event( hotswap_rtm_sensor, HOTSWAP_STATE_QUIESCED );
+                LEDUpdate( FRU_RTM, LED_BLUE, LEDMODE_OVERRIDE, LEDINIT_ON, 0, 0 );
             } else {
                 printf("[RTM] RTM failed to quiesce!\n");
             }
+            rtm_disable_payload_power();
             xEventGroupClearBits( rtm_payload_evt, PAYLOAD_MESSAGE_QUIESCE );
 
         } else if ( current_evt & PAYLOAD_MESSAGE_RTM_ENABLE ) {
@@ -143,11 +200,25 @@ void RTM_Manage( void * Parameters )
                 hotswap_clear_mask_bit( HOTSWAP_RTM, HOTSWAP_QUIESCED_MASK );
                 printf("[RTM] Enabling RTM Payload power...\n");
                 rtm_enable_payload_power();
+                LEDUpdate( FRU_RTM, LED_BLUE, LEDMODE_OVERRIDE, LEDINIT_OFF, 0, 0 );
+#if defined(TARGET_BOARD_AFCZ)
+                rtm_i2c_disabled = true;
+#endif
+                
+                rtm_disable_sensors();
+                
             } else {
                 printf("[RTM] Impossible to enable payload power to an incompatible RTM board!\n");
             }
             xEventGroupClearBits( rtm_payload_evt, PAYLOAD_MESSAGE_RTM_ENABLE );
         }
+#if defined(TARGET_BOARD_AFCZ)
+        else if (current_evt & PAYLOAD_MESSAGE_RTM_READY) {
+            start_init_procedure = true;
+            xEventGroupClearBits( rtm_payload_evt, PAYLOAD_MESSAGE_RTM_READY );
+        }
+#endif
+
     }
 }
 

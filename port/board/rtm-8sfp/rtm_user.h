@@ -32,10 +32,14 @@
 #include "mmc_error.h"
 
 /* Mandatory RTM module functions */
+void rtm_hardware_init( void );
+void rtm_hardware_close( void );
+
 mmc_err rtm_enable_payload_power_post( void );
 mmc_err rtm_disable_payload_power_pre( void );
+
 uint8_t rtm_get_hotswap_handle_status( uint8_t *state );
-void rtm_hardware_init( void );
+
 void rtm_ctrl_led( uint8_t id, uint8_t state );
 uint8_t rtm_read_led( uint8_t id );
 bool rtm_compatibility_check( void );
@@ -43,5 +47,8 @@ bool rtm_compatibility_check( void );
 /* User defined functions */
 void rtm_enable_i2c( void );
 void rtm_disable_i2c( void );
+bool rtm_quiesce( void );
+void rtm_enable_sensors( void );
+void rtm_disable_sensors( void );
 
 #endif

@@ -47,8 +47,13 @@ fru_data_t fru[FRU_COUNT] = {
         .cfg = {
             .eeprom_id = CHIP_ID_RTM_EEPROM,
             .build_f = rtm_fru_info_build,
+#if defined(MODULE_EEPROM_24XX64)
             .read_f = eeprom_24xx64_read,
             .write_f = eeprom_24xx64_write,
+#elif defined(MODULE_EEPROM_AT24MAC)
+            .read_f = at24mac_read,
+            .write_f = at24mac_write,
+#endif
         },
         .runtime = false
     }

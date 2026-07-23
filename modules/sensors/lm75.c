@@ -67,6 +67,9 @@ void vTaskLM75( void* Parameters )
                 continue;
             }
 
+            if (!(temp_sensor->event_scan & 0xC0)) 
+                continue;
+
             /* Try to gain the I2C bus */
             if ( i2c_take_by_chipid( temp_sensor->chipid, &i2c_addr, &i2c_interf, portMAX_DELAY ) == pdTRUE ) {
 

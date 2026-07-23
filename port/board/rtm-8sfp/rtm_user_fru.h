@@ -32,7 +32,7 @@
  * Board information area
  *********************************************/
 #define RTM_BOARD_MANUFACTURING_TIME 10463040               /* Amount of minutes since 0:00 1/1/96 */
-#define RTM_BOARD_MANUFACTURER      "Creotech"
+#define RTM_BOARD_MANUFACTURER      "Creotech Quantum SA"
 #define RTM_BOARD_NAME              "RTM-8-SFP"
 #define RTM_BOARD_SN                ""
 #define RTM_BOARD_PN                "RTM-8-SFP"
@@ -50,4 +50,5 @@
 /*********************************************
  * RTM Compatibility Record
  *********************************************/
+#define RTM_COMPATIBILITY_MANUFACTURER_ID    0x9A65
 #define RTM_COMPATIBILITY_CODE               0x11223344

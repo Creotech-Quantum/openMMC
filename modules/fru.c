@@ -52,10 +52,13 @@ void fru_init( uint8_t id )
 
     /* Read FRU info Common Header */
     if ( !fru_check_integrity(id, &fru[id].fru_size) ) {
-        /* Could not access the SEEPROM, create a runtime fru info */
-        printf("Could not find a valid FRU information in EEPROM, building a runtime info...\n");
-        fru[id].fru_size = fru[id].cfg.build_f( &fru[id].buffer );
-        fru[id].runtime = true;
+        printf("[FRU] Could not find a valid FRU information in EEPROM!\n");
+
+        if ( fru[id].runtime || (id == FRU_AMC)) {
+            printf("[FRU][%s] Building a runtime info...\n", id == FRU_AMC ? "AMC" : "RTM");
+            fru[id].fru_size = fru[id].cfg.build_f( &fru[id].buffer );
+            fru[id].runtime = true;
+        }
     }
 }
 
@@ -255,7 +258,13 @@ size_t fru_write( uint8_t id, uint8_t *tx_buff, uint16_t offset, size_t len )
     if ( id >= FRU_COUNT ) {
         return 0;
     }
-    ret_val = fru[id].cfg.write_f( fru[id].cfg.eeprom_id, offset, tx_buff, len, pdMS_TO_TICKS(10) );
+
+    if ( fru[id].runtime ) {
+        memcpy( &fru[id].buffer[offset], tx_buff, len );
+        ret_val = len;
+    } else {
+        ret_val = fru[id].cfg.write_f( fru[id].cfg.eeprom_id, offset, tx_buff, len, pdMS_TO_TICKS(10) );
+    }
     return ret_val;
 }
 

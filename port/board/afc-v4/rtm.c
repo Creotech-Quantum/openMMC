@@ -25,3 +25,25 @@ mmc_err rtm_disable_payload_power( void )
     rtm_disable_payload_power_pre();
     return mcp23016_write_pin(ext_gpios[EXT_GPIO_EN_RTM_PWR].port_num, ext_gpios[EXT_GPIO_EN_RTM_PWR].pin_num, false);
 }
+
+
+/**
+    AFC v4 specific RTM Init functions
+ */
+void rtm_hardware_init_post( void )
+{
+    // Enable RTM P3V3_MP
+    mcp23016_write_pin(ext_gpios[EXT_GPIO_EN_RTM_MP].port_num, ext_gpios[EXT_GPIO_EN_RTM_MP].pin_num, true);
+    vTaskDelay(200);
+}
+
+
+/**
+    AFC v4 specific RTM Close functions
+ */
+
+void rtm_hardware_close_pre( void )
+{
+    // Disable RTM P3V3_MP
+    mcp23016_write_pin(ext_gpios[EXT_GPIO_EN_RTM_MP].port_num, ext_gpios[EXT_GPIO_EN_RTM_MP].pin_num, false);
+}

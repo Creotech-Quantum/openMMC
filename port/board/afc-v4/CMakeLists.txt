@@ -9,6 +9,7 @@ endif()
 
 #List all modules used by this board
 set(TARGET_MODULES
+  "TARGET_BOARD_AFCV4"
   "FRU"
   "CLOCK_CONFIG"
   "EEPROM_24XX02"
@@ -46,6 +47,10 @@ set( PROJ_SRCS ${PROJ_SRCS} ${BOARD_PATH}/pin_mapping.c )
 if (";${TARGET_MODULES};" MATCHES ";PAYLOAD;")
   set(PROJ_SRCS ${PROJ_SRCS} ${BOARD_PATH}/payload.c)
   set(MODULES_FLAGS "${MODULES_FLAGS} -DMODULE_PAYLOAD")
+endif()
+
+if (";${TARGET_MODULES};" MATCHES ";TARGET_BOARD_AFCV4;")
+  set(MODULES_FLAGS "${MODULES_FLAGS} -DTARGET_BOARD_AFCV4")
 endif()
 
 if (";${TARGET_MODULES};" MATCHES ";RTM;")

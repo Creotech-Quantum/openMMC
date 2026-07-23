@@ -35,6 +35,10 @@
 
 extern volatile bool rtm_present;
 
+extern volatile bool rtm_i2c_disabled;
+
+extern volatile bool rtm_initialized_reset_evt;
+
 /**
  * @brief Initialize RTM Manage task
  *
@@ -51,7 +55,7 @@ void rtm_manage_init( void );
  *
  * @return None
  */
-void rtm_check_presence(uint8_t *status);
+void rtm_check_presence( uint8_t *status );
 
 /**
  * @brief Enable payload power
@@ -69,5 +73,8 @@ mmc_err rtm_enable_payload_power( void );
  */
 mmc_err rtm_disable_payload_power( void );
 
+void rtm_hardware_init_post( void );
+
+void rtm_hardware_close_pre( void );
 
 #endif

@@ -66,6 +66,8 @@ extern enum {
 #define PAYLOAD_MESSAGE_DCDC_PGOOD      (1 << 5)
 #define PAYLOAD_MESSAGE_DCDC_PGOODn     (1 << 6)
 #define PAYLOAD_MESSAGE_CLOCK_CONFIG	(1 << 7)
+#define PAYLOAD_MESSAGE_RTM_READY       (1 << 8)
+#define PAYLOAD_MESSAGE_RTM_READYn      (1 << 9)
 /**
  * @}
  */

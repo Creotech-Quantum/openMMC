@@ -73,7 +73,12 @@ void Chip_SetupIrcClocking(void)
 	Chip_Clock_EnablePLL(SYSCTL_MAIN_PLL, SYSCTL_PLL_CONNECT);
 }
 
+#ifdef CHIP_LPC175X_6X
 #define CLOCK_18_432MHZ
+#else
+#define CLOCK_8MHZ
+#endif
+
 #ifdef CLOCK_18_432MHZ
 #define PLL_M (144-1)
 #define PLL_N (5-1)

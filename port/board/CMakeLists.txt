@@ -19,14 +19,22 @@ if(${BOARD} MATCHES "^(afc)$")
     add_subdirectory(afc-v4)
   endif()
 
+elseif(${BOARD} MATCHES "^(afc-v3)$" )
+  add_subdirectory(afc-v3)
+
 elseif(${BOARD} MATCHES "^(afc-v4)$" )
   add_subdirectory(afc-v4)
 
+elseif(${BOARD} MATCHES "^(afcz)$" )
+  add_subdirectory(afcz)
+
 else()
   message(FATAL_ERROR "${BoldRed}Selected board \"${BOARD}\" is not implemented!${ColourReset}")
+
 endif()
 
-if(${BOARD} MATCHES "^(afc)")
+if( (${BOARD} STREQUAL "afc"   ) OR 
+    (${BOARD} STREQUAL "afc-v4") )
   add_subdirectory(afc-common)
 endif()
 
@@ -35,6 +43,8 @@ if(BOARD_RTM AND (";${TARGET_MODULES};" MATCHES ";RTM;"))
   message(STATUS "Selected RTM Board support: ${BOARD_RTM}")
   if(${BOARD_RTM} MATCHES "(8sfp)")
     add_subdirectory(rtm-8sfp)
+  elseif(${BOARD_RTM} MATCHES "(4sfp-3qsfp)")
+    add_subdirectory(rtm-4sfp-3qsfp)
   elseif(${BOARD_RTM} MATCHES "(lamp)")
     add_subdirectory(rtm-lamp)
   else()

@@ -33,7 +33,7 @@
  * Board information area
  *********************************************/
 #define AMC_BOARD_MANUFACTURING_TIME 13076640               /* Amount of minutes since 0:00 1/1/96 */
-#define AMC_BOARD_MANUFACTURER      "Creotech"
+#define AMC_BOARD_MANUFACTURER      "Creotech Quantum SA"
 #define AMC_BOARD_NAME              "AMC-FMC-Carrier"
 #define AMC_BOARD_SN                "CNxxxxx"
 #define AMC_BOARD_PN                "AFC"
@@ -41,7 +41,7 @@
 /*********************************************
  * Product information area
  *********************************************/
-#define AMC_PRODUCT_MANUFACTURER    "Creotech"
+#define AMC_PRODUCT_MANUFACTURER    "Creotech Quantum SA"
 #define AMC_PRODUCT_NAME            "AFC"
 #define AMC_PRODUCT_PN              "AFC:4.0"
 #define AMC_PRODUCT_VERSION         "4.0"
@@ -70,4 +70,5 @@
 /*********************************************
  * RTM Compatibility Record
  *********************************************/
-#define AMC_COMPATIBILITY_CODE               0x55667788
+#define AMC_COMPATIBILITY_MANUFACTURER_ID    0x9A65
+#define AMC_COMPATIBILITY_CODE               0x4146435A
